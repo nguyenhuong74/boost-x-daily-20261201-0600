@@ -33,6 +33,27 @@ if (
   process.exit(1);
 }
 
+// Each entry must be a real X post address, and the four quotes must be four
+// different posts: a typo'd address or a repeated quote would be silently
+// copied through otherwise. Report the exact offending entry, not just a
+// blanket shape error, so a bad link is caught here instead of at submit.
+const posts = (parsed as { posts: string[] }).posts;
+const postUrl = /^https:\/\/x\.com\/[A-Za-z0-9_]+\/status\/[0-9]+$/;
+for (let i = 0; i < posts.length; i++) {
+  if (!postUrl.test(posts[i])) {
+    console.error(`POSTS.json posts[${i}] is not an X post address: ${posts[i]}`);
+    process.exit(1);
+  }
+}
+const seen = new Set<string>();
+for (let i = 0; i < posts.length; i++) {
+  if (seen.has(posts[i])) {
+    console.error(`POSTS.json posts[${i}] repeats an earlier post: ${posts[i]}`);
+    process.exit(1);
+  }
+  seen.add(posts[i]);
+}
+
 mkdirSync(OUTPUT_DIR, { recursive: true });
 try {
   copyFileSync(postsPath, join(OUTPUT_DIR, 'POSTS.json'));
